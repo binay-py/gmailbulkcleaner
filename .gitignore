@@ -1,0 +1,21 @@
+# Build artifacts
+gbc.zip
+*.crx
+*.pem
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Node (in case any tooling gets added later)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local working files
+check/
+.claude/

@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Gmail Bulk Cleaner",
+  "version": "1.0.0",
+  "description": "Clean your Gmail inbox. Bulk delete, unsubscribe, and organize emails by sender in one click.",
+  "homepage_url": "https://example.com/gmail-bulk-cleaner",
+  "permissions": [
+    "identity",
+    "storage",
+    "cookies",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://mail.google.com/*",
+    "https://gmail.googleapis.com/*",
+    "https://www.googleapis.com/*",
+    "https://accounts.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Gmail Bulk Cleaner",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://gmail.googleapis.com https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:"
+  }
+}

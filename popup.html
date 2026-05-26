@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gmail Bulk Cleaner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- ========= Screen 1: Login / Gating ========= -->
+    <section class="screen" id="screen-login">
+      <div class="login-hero">
+        <div class="logo">
+          <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="6" y="14" width="44" height="32" rx="4" fill="#EA4335"/>
+            <path d="M6 18 L28 34 L50 18" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round"/>
+            <g transform="translate(40,4)">
+              <path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z" fill="#FBBC04"/>
+            </g>
+          </svg>
+        </div>
+        <h1>Gmail Bulk Cleaner</h1>
+        <p class="tagline">Clean your inbox in minutes</p>
+
+        <ul class="feature-list">
+          <li><span class="check">✓</span> Group thousands of emails by sender in seconds</li>
+          <li><span class="check">✓</span> Bulk delete or move to Trash in one click</li>
+          <li><span class="check">✓</span> Unsubscribe from newsletters automatically</li>
+          <li><span class="check">✓</span> 100% private — nothing leaves your browser</li>
+        </ul>
+
+        <!-- Status area — shows checking spinner, "not signed in" message, or "needs grant" -->
+        <div id="login-status" class="login-status checking">
+          <div class="spinner" aria-hidden="true"></div>
+          <div class="login-status-text">Checking Gmail login...</div>
+        </div>
+
+        <!-- Shown when user is NOT signed into Gmail in Chrome -->
+        <div id="login-not-signed-in" hidden>
+          <p class="login-msg">
+            You're not signed into Gmail in this browser.
+            Please open Gmail and sign in, then come back.
+          </p>
+          <button id="btn-open-gmail" class="btn btn-primary btn-full">Open Gmail</button>
+          <button id="btn-recheck" class="btn btn-ghost btn-full">I'm signed in — Try again</button>
+        </div>
+
+        <!-- Shown when user IS signed in but extension needs OAuth grant the first time -->
+        <div id="login-needs-grant" hidden>
+          <p class="login-msg">
+            <span id="login-detected-row">Signed in as <strong id="login-detected-email">—</strong>.</span>
+            Grant access so the extension can clean your inbox.
+          </p>
+          <button id="btn-grant" class="btn btn-google btn-full">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.17-1.84H9v3.49h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.63z"/>
+              <path fill="#34A853" d="M9 18c2.43 0 4.47-.81 5.96-2.18l-2.92-2.26c-.81.54-1.84.87-3.04.87-2.34 0-4.32-1.58-5.03-3.7H.96v2.32A9 9 0 0 0 9 18z"/>
+              <path fill="#FBBC05" d="M3.97 10.73A5.41 5.41 0 0 1 3.68 9c0-.6.1-1.18.29-1.73V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.32z"/>
+              <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95L3.97 7.27C4.68 5.16 6.66 3.58 9 3.58z"/>
+            </svg>
+            Continue with Google
+          </button>
+        </div>
+
+        <p class="footnote">We only access Gmail to help you clean it.</p>
+      </div>
+    </section>
+
+    <!-- ========= Screen 2: Home ========= -->
+    <section class="screen" id="screen-home" hidden>
+      <div class="brand-bar">
+        <div class="brand">
+          <span class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28">
+              <rect x="0" y="0" width="32" height="32" rx="7" fill="#EA4335"/>
+              <rect x="6" y="10" width="20" height="14" rx="1.5" fill="#fff"/>
+              <path d="M6 11 L16 19 L26 11" stroke="#EA4335" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+              <path d="M24 3.5 L25 6.5 L28 7.5 L25 8.5 L24 11.5 L23 8.5 L20 7.5 L23 6.5 Z" fill="#FBBC04"/>
+            </svg>
+          </span>
+          <div class="brand-text">
+            <div class="brand-name">Gmail Bulk Cleaner</div>
+            <div class="brand-tag">Inbox at zero</div>
+          </div>
+        </div>
+        <div class="brand-actions">
+          <button class="icon-btn" id="btn-header-settings" data-action="settings" title="Settings" aria-label="Settings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1A2 2 0 1 1 4.4 17l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1A2 2 0 1 1 7 4.4l.1.1a1.7 1.7 0 0 0 1.8.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1A2 2 0 1 1 19.6 7l-.1.1a1.7 1.7 0 0 0-.3 1.8 1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+            </svg>
+          </button>
+          <button class="icon-btn" id="btn-logout" title="Sign out" aria-label="Sign out">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <header class="topbar">
+        <div class="user">
+          <div class="avatar" id="user-avatar">?</div>
+          <div class="user-meta">
+            <div class="user-email" id="user-email"></div>
+            <div class="user-status" id="user-status">Free plan</div>
+          </div>
+        </div>
+      </header>
+
+      <div class="stats-row" id="stats-row" hidden>
+        <button class="stat stat-link" data-stat-nav type="button">
+          <div class="stat-num" id="stat-scanned">0</div>
+          <div class="stat-label">Emails</div>
+        </button>
+        <button class="stat stat-link" data-stat-nav type="button">
+          <div class="stat-num" id="stat-senders">0</div>
+          <div class="stat-label">Senders</div>
+        </button>
+        <div class="stat">
+          <div class="stat-num" id="stat-deleted">0</div>
+          <div class="stat-label">Deleted</div>
+        </div>
+      </div>
+
+      <!-- First-run / empty-state hero (shown when no scan has been run yet) -->
+      <div class="welcome-card" id="welcome-card" hidden>
+        <div class="welcome-art" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="28" cy="28" r="18"/>
+            <line x1="42" y1="42" x2="56" y2="56"/>
+            <line x1="22" y1="28" x2="34" y2="28"/>
+            <line x1="22" y1="22" x2="30" y2="22"/>
+            <line x1="22" y1="34" x2="34" y2="34"/>
+          </svg>
+        </div>
+        <div class="welcome-text">
+          <div class="welcome-title">Welcome to your cleaner inbox</div>
+          <div class="welcome-sub">Tap <strong>Scan Inbox</strong> below to find every sender in your mail. Then bulk-delete or unsubscribe in one click.</div>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <button class="action-card" data-action="scan">
+          <div class="icon icon-blue">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"/>
+              <line x1="16.5" y1="16.5" x2="21" y2="21"/>
+            </svg>
+          </div>
+          <div class="title">Scan Inbox</div>
+          <div class="subtitle" id="sub-scan">Find all senders</div>
+        </button>
+        <button class="action-card" data-action="empty">
+          <div class="icon icon-red">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/>
+            </svg>
+          </div>
+          <div class="title">Empty Trash</div>
+          <div class="subtitle" id="sub-empty">Free storage permanently</div>
+        </button>
+        <button class="action-card" data-action="unsub">
+          <div class="icon icon-amber">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6h12v12H4z"/>
+              <path d="M4 6l6 5 6-5"/>
+              <line x1="17" y1="14" x2="22" y2="19"/>
+              <line x1="22" y1="14" x2="17" y2="19"/>
+            </svg>
+          </div>
+          <div class="title">Unsubscribe</div>
+          <div class="subtitle" id="sub-unsub">From newsletters</div>
+        </button>
+        <button class="action-card" data-action="large">
+          <div class="icon icon-purple">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </div>
+          <div class="title">Large Emails</div>
+          <div class="subtitle" id="sub-large">Free up storage</div>
+        </button>
+      </div>
+
+      <div class="upgrade-banner" id="upgrade-banner" hidden>
+        <span id="upgrade-text">0/50 deletes used today</span>
+        <button class="btn-link" data-action="upgrade">Upgrade</button>
+      </div>
+
+      <button class="home-help-link" id="btn-home-help">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        New here? See how to use this extension
+      </button>
+    </section>
+
+    <!-- ========= Screen 3: Scanning Progress ========= -->
+    <section class="screen" id="screen-scanning" hidden>
+      <div class="progress-container">
+        <div class="scan-animation">
+          <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#E8EAED" stroke-width="6"/>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#4285F4" stroke-width="6" stroke-dasharray="80 240" stroke-linecap="round" transform="rotate(-90 60 60)">
+              <animateTransform attributeName="transform" type="rotate" from="-90 60 60" to="270 60 60" dur="1.4s" repeatCount="indefinite"/>
+            </circle>
+            <g transform="translate(36,42)">
+              <rect x="0" y="0" width="48" height="36" rx="3" fill="#EA4335"/>
+              <path d="M0 4 L24 22 L48 4" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round"/>
+            </g>
+          </svg>
+        </div>
+        <h2 id="scan-title">Scanning emails...</h2>
+        <p class="muted" id="scan-sub">Connecting to Gmail</p>
+        <button class="btn btn-ghost" id="btn-cancel-scan">Cancel</button>
+      </div>
+    </section>
+
+    <!-- ========= Screen 4: Sender Groups ========= -->
+    <section class="screen" id="screen-senders" hidden>
+      <header class="screen-header">
+        <button class="icon-btn" data-back="home" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h2>Senders</h2>
+        <button class="icon-btn" id="btn-rescan" title="Rescan" aria-label="Rescan">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+      </header>
+
+      <div class="search-bar">
+        <input id="sender-search" type="search" placeholder="Search senders..." />
+      </div>
+
+      <div class="tabs" id="filter-tabs">
+        <button class="tab active" data-filter="all">All</button>
+        <button class="tab" data-filter="newsletter">Newsletters</button>
+        <button class="tab" data-filter="social">Social</button>
+        <button class="tab" data-filter="promo">Promotions</button>
+      </div>
+
+      <div class="sort-row">
+        <label for="sort-select">Sort:</label>
+        <select id="sort-select">
+          <option value="count">Most emails</option>
+          <option value="latest">Latest</option>
+          <option value="az">A–Z</option>
+        </select>
+      </div>
+
+      <div class="sender-list-container">
+        <div id="sender-list" class="sender-list"><!-- virtualized rows --></div>
+        <div id="sender-empty" class="empty" hidden>No senders match.</div>
+      </div>
+
+      <div class="bulk-bar" id="bulk-bar" hidden>
+        <span id="bulk-summary">0 senders selected</span>
+        <button class="btn-link" id="btn-select-all">Select all</button>
+        <button class="btn btn-danger" id="btn-bulk-delete">Delete</button>
+      </div>
+    </section>
+
+    <!-- ========= Screen 5: Delete Old Emails ========= -->
+    <section class="screen" id="screen-old" hidden>
+      <header class="screen-header">
+        <button class="icon-btn" data-back="home" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h2>Delete Old Emails</h2>
+        <span></span>
+      </header>
+
+      <div class="age-picker" role="radiogroup" aria-label="Age range">
+        <button class="age-opt" data-days="30">30 days</button>
+        <button class="age-opt" data-days="60">60 days</button>
+        <button class="age-opt active" data-days="90">90 days</button>
+        <button class="age-opt" data-days="365">1 year</button>
+      </div>
+
+      <div class="opt-list">
+        <label class="opt-row">
+          <input type="checkbox" id="opt-keep-starred" checked />
+          <span>Keep starred emails</span>
+        </label>
+        <label class="opt-row">
+          <input type="checkbox" id="opt-keep-unread" />
+          <span>Keep unread emails</span>
+        </label>
+        <label class="opt-row">
+          <input type="checkbox" id="opt-trash-only" checked />
+          <span>Move to Trash (safer)</span>
+        </label>
+      </div>
+
+      <div class="preview-box">
+        <div class="preview-figure">
+          <strong id="old-preview-count">—</strong>
+          <span class="preview-cap">emails to remove</span>
+        </div>
+        <button class="btn-link" id="btn-old-preview">Recalculate</button>
+      </div>
+
+      <button class="btn btn-danger btn-full" id="btn-old-delete">Delete Now</button>
+      <p class="muted small center">Pro feature — requires upgrade</p>
+    </section>
+
+    <!-- ========= Screen 6: Deleting Progress ========= -->
+    <section class="screen" id="screen-deleting" hidden>
+      <div class="progress-container">
+        <div class="trash-animation">
+          <svg width="100" height="100" viewBox="0 0 100 100" aria-hidden="true">
+            <g>
+              <rect x="22" y="34" width="56" height="56" rx="4" fill="#EA4335"/>
+              <rect x="18" y="24" width="64" height="10" rx="2" fill="#C5221F"/>
+              <rect x="42" y="18" width="16" height="8" rx="2" fill="#C5221F"/>
+              <line x1="38" y1="46" x2="38" y2="80" stroke="#fff" stroke-width="3"/>
+              <line x1="50" y1="46" x2="50" y2="80" stroke="#fff" stroke-width="3"/>
+              <line x1="62" y1="46" x2="62" y2="80" stroke="#fff" stroke-width="3"/>
+              <animateTransform attributeName="transform" type="rotate" values="0 50 30; -8 50 30; 0 50 30; 8 50 30; 0 50 30" dur="1.2s" repeatCount="indefinite"/>
+            </g>
+          </svg>
+        </div>
+        <h2 id="delete-title">Deleting emails...</h2>
+        <div class="progress-bar"><div class="progress-fill" id="delete-fill" style="width:0%"></div></div>
+        <p class="muted" id="delete-count">0 / 0</p>
+        <button class="btn btn-danger" id="btn-stop-delete">STOP</button>
+      </div>
+    </section>
+
+    <!-- ========= Screen 7: Unsubscribe Center ========= -->
+    <section class="screen" id="screen-unsub" hidden>
+      <header class="screen-header">
+        <button class="icon-btn" data-back="home" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h2>Unsubscribe Center</h2>
+        <span></span>
+      </header>
+
+      <p class="muted small" style="margin:0 2px;">Newsletters with a working unsubscribe link. We send a polite unsubscribe email or open the unsubscribe page for each.</p>
+
+      <button class="btn btn-primary btn-full" id="btn-unsub-all">Unsubscribe from all</button>
+
+      <div class="sender-list-container">
+        <div id="unsub-list" class="sender-list"></div>
+        <div id="unsub-empty" class="empty" hidden>No newsletters detected yet.<br>Run a scan from the dashboard first.</div>
+      </div>
+    </section>
+
+    <!-- ========= Screen: Large Emails (storage) ========= -->
+    <section class="screen" id="screen-large" hidden>
+      <header class="screen-header">
+        <button class="icon-btn" data-back="home" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h2>Large Emails</h2>
+        <span></span>
+      </header>
+
+      <div class="size-picker" role="radiogroup" aria-label="Minimum size">
+        <button class="size-opt" data-size="5">≥ 5 MB</button>
+        <button class="size-opt active" data-size="10">≥ 10 MB</button>
+        <button class="size-opt" data-size="25">≥ 25 MB</button>
+      </div>
+
+      <div class="info-banner">
+        <span class="info-banner-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+            <path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            <path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"/>
+          </svg>
+        </span>
+        <span class="info-banner-text">Your biggest emails — usually old attachments hogging storage. Tap a different threshold to refresh.</span>
+      </div>
+
+      <div class="large-summary" id="large-summary" hidden>
+        <div class="large-summary-num"><span id="large-count">0</span> emails · <span id="large-size">0</span> MB total</div>
+        <button class="btn-link" id="btn-large-rescan">Rescan</button>
+      </div>
+
+      <div class="sender-list-container">
+        <div id="large-list" class="sender-list"></div>
+        <div id="large-empty" class="empty" hidden>No emails with attachments found in your account.<br>If you expected results, open Chrome DevTools on the popup and check the Console for [GBC] logs.</div>
+      </div>
+
+      <div class="bulk-bar" id="large-bulk-bar" hidden>
+        <span id="large-bulk-summary">0 selected</span>
+        <button class="btn-link" id="btn-large-select-all">Select all</button>
+        <button class="btn btn-danger" id="btn-large-delete">Delete</button>
+      </div>
+    </section>
+
+    <!-- ========= Screen: Whitelist (Pro) ========= -->
+    <section class="screen" id="screen-whitelist" hidden>
+      <header class="screen-header">
+        <button class="icon-btn" data-back="settings" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h2>Never delete</h2>
+        <span></span>
+      </header>
+
+      <p class="muted small" style="margin:0 2px;">Senders on this list are protected from bulk delete, Delete Old, and scheduled cleans. Useful for banks, family, and receipts you want to keep.</p>
+
+      <div class="whitelist-add">
+        <input id="whitelist-input" type="email" placeholder="sender@example.com" autocomplete="off"/>
+        <button class="btn btn-primary" id="btn-whitelist-add">Add</button>
+      </div>
+
+      <div id="whitelist-list" class="settings-list"></div>
+      <div id="whitelist-empty" class="empty" hidden>No protected senders yet.</div>
+    </section>
+
+    <!-- ========= Screen 8: Settings ========= -->
+    <section class="screen" id="screen-settings" hidden>
+      <header class="screen-header">
+        <button class="icon-btn" data-back="home" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h2>Settings</h2>
+        <span></span>
+      </header>
+
+      <div class="settings-section-label">Cleanup behavior</div>
+      <div class="opt-list">
+        <label class="opt-row toggle">
+          <div class="opt-text">
+            <div class="opt-title">Move to Trash (safer)</div>
+            <div class="opt-sub">Emails are recoverable for 30 days in Gmail Trash.</div>
+          </div>
+          <input type="checkbox" id="set-trash" />
+        </label>
+        <label class="opt-row toggle">
+          <div class="opt-text">
+            <div class="opt-title">Confirm before deleting</div>
+            <div class="opt-sub">Show a confirmation dialog before any bulk delete.</div>
+          </div>
+          <input type="checkbox" id="set-confirm" />
+        </label>
+        <label class="opt-row toggle">
+          <div class="opt-text">
+            <div class="opt-title">Auto-trash on unsubscribe</div>
+            <div class="opt-sub">Also remove all emails from the sender when you unsubscribe.</div>
+          </div>
+          <input type="checkbox" id="set-autounsub" />
+        </label>
+      </div>
+
+      <div class="settings-section-label">Protection &amp; automation</div>
+      <div class="settings-list">
+        <button class="settings-row" id="btn-open-whitelist">
+          <span class="sr-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/></svg>
+          </span>
+          <span class="sr-text">
+            <span class="sr-title">Never delete <span class="pro-pill">Pro</span></span>
+            <span class="sr-sub" id="whitelist-count-sub">No protected senders</span>
+          </span>
+          <span class="sr-chevron">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </button>
+        <div class="opt-row toggle" id="schedule-toggle-row">
+          <div class="opt-text">
+            <div class="opt-title">Weekly auto-clean <span class="pro-pill">Pro</span></div>
+            <div class="opt-sub">Trash inbox mail older than the cutoff, every <span id="schedule-day-label">Sunday</span>.</div>
+          </div>
+          <input type="checkbox" id="set-schedule"/>
+        </div>
+        <div class="schedule-config" id="schedule-config" hidden>
+          <label class="opt-row inline">
+            <span>Run on</span>
+            <select id="schedule-day">
+              <option value="0">Sunday</option>
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+              <option value="6">Saturday</option>
+            </select>
+          </label>
+          <label class="opt-row inline">
+            <span>Trash mail older than</span>
+            <select id="schedule-days">
+              <option value="30">30 days</option>
+              <option value="60">60 days</option>
+              <option value="90" selected>90 days</option>
+              <option value="180">180 days</option>
+              <option value="365">1 year</option>
+            </select>
+          </label>
+          <div class="schedule-status muted small" id="schedule-status">Off</div>
+        </div>
+      </div>
+
+      <div class="settings-section-label">Tools</div>
+      <div class="settings-list">
+        <button class="settings-row" data-action="old">
+          <span class="sr-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+              <line x1="8" y1="3" x2="8" y2="7"/>
+              <line x1="16" y1="3" x2="16" y2="7"/>
+            </svg>
+          </span>
+          <span class="sr-text">
+            <span class="sr-title">Delete old emails <span class="pro-pill">Pro</span></span>
+            <span class="sr-sub">By date range — 30/60/90 days or 1 year.</span>
+          </span>
+          <span class="sr-chevron">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="settings-section-label">More</div>
+      <div class="settings-list">
+        <button class="settings-row" id="btn-help">
+          <span class="sr-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </span>
+          <span class="sr-text"><span class="sr-title">How to use this extension</span></span>
+          <span class="sr-chevron">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </button>
+        <button class="settings-row" id="btn-clear-cache">
+          <span class="sr-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </span>
+          <span class="sr-text">
+            <span class="sr-title">Clear cached scan results</span>
+            <span class="sr-sub">Forces a fresh scan next time.</span>
+          </span>
+          <span class="sr-chevron">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="settings-section-label">Account</div>
+      <div class="settings-list">
+        <button class="settings-row" id="btn-signout">
+          <span class="sr-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </span>
+          <span class="sr-text"><span class="sr-title">Sign out</span></span>
+          <span class="sr-chevron">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="settings-section-label danger">Danger zone</div>
+      <div class="settings-list">
+        <button class="settings-row danger" id="btn-empty-trash">
+          <span class="sr-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          </span>
+          <span class="sr-text">
+            <span class="sr-title">Empty Gmail Trash</span>
+            <span class="sr-sub">Permanently deletes everything currently in Trash.</span>
+          </span>
+          <span class="sr-chevron">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="secret-input">
+        <input id="secret-code" type="text" placeholder="Promo code" />
+        <button class="btn btn-link" id="btn-apply-code">Apply</button>
+      </div>
+
+      <p class="muted small center">Gmail Bulk Cleaner · v1.0</p>
+    </section>
+
+    <!-- ========= Screen 9: Upgrade ========= -->
+    <section class="screen" id="screen-upgrade" hidden>
+      <header class="screen-header">
+        <button class="icon-btn" data-back="home" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h2>Pro</h2>
+        <span></span>
+      </header>
+
+      <div class="pro-hero">
+        <div class="pro-crown" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z"/></svg>
+        </div>
+        <div class="pro-eyebrow">Gmail Bulk Cleaner Pro</div>
+        <div class="pro-title">A clean inbox,<br><em>for good.</em></div>
+        <div class="pro-blurb">Stop cleaning the same senders every week. Schedule it, automate it, and reclaim your storage.</div>
+      </div>
+
+      <div class="plan-toggle" role="tablist">
+        <button class="plan-tab" data-plan="monthly" role="tab">
+          <span class="plan-name">Monthly</span>
+          <span class="plan-amt">$4.99<span>/mo</span></span>
+        </button>
+        <button class="plan-tab active" data-plan="yearly" role="tab">
+          <span class="plan-name">Yearly <span class="plan-save">Save 50%</span></span>
+          <span class="plan-amt">$2.49<span>/mo</span></span>
+        </button>
+      </div>
+
+      <button class="btn btn-primary btn-full btn-cta" id="btn-upgrade-pay">
+        <span id="cta-label">Get Pro · $29.99/year</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <div class="cta-sub">Cancel anytime · 30-day money-back guarantee</div>
+
+      <div class="compare-card">
+        <div class="compare-head">
+          <div></div>
+          <div>Free</div>
+          <div class="pro-col">Pro</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-feat">Scan inbox &amp; group by sender</div>
+          <div>✓</div>
+          <div class="pro-col">✓</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-feat">Daily delete limit</div>
+          <div>50</div>
+          <div class="pro-col">∞</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-feat">Daily unsubscribe limit</div>
+          <div>5</div>
+          <div class="pro-col">∞</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-feat">Bulk select multiple senders</div>
+          <div>—</div>
+          <div class="pro-col">✓</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-feat">Delete emails by age</div>
+          <div>—</div>
+          <div class="pro-col">✓</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-feat">Empty Trash permanently</div>
+          <div>—</div>
+          <div class="pro-col">✓</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-feat">Schedule weekly auto-clean</div>
+          <div>—</div>
+          <div class="pro-col">✓</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-feat">Sender whitelist</div>
+          <div>—</div>
+          <div class="pro-col">✓</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-feat">Multiple Gmail accounts</div>
+          <div>—</div>
+          <div class="pro-col">✓</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-feat">Priority email support</div>
+          <div>—</div>
+          <div class="pro-col">✓</div>
+        </div>
+      </div>
+
+      <div class="trust-row">
+        <div class="trust-item">
+          <div class="trust-ic" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/></svg>
+          </div>
+          <div class="trust-text"><strong>Private</strong>Reads Gmail<br>from your browser only.</div>
+        </div>
+        <div class="trust-item">
+          <div class="trust-ic" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/><polyline points="12 7 12 12 15 14"/></svg>
+          </div>
+          <div class="trust-text"><strong>30-day</strong>refund, no<br>questions asked.</div>
+        </div>
+        <div class="trust-item">
+          <div class="trust-ic" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="trust-text"><strong>Cancel</strong>anytime,<br>keep your data.</div>
+        </div>
+      </div>
+
+      <button class="btn-link center" data-back="home">Maybe later</button>
+    </section>
+
+    <!-- ========= Screen 10: Help / How to use ========= -->
+    <section class="screen" id="screen-help" hidden>
+      <header class="screen-header">
+        <button class="icon-btn" data-back="settings" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h2>How to use</h2>
+        <span></span>
+      </header>
+
+      <div class="help-content">
+        <div class="help-block">
+          <div class="help-num">1</div>
+          <div class="help-body">
+            <div class="help-title">Scan your inbox</div>
+            <div class="help-text">Tap <strong>Scan Inbox</strong> from the dashboard. The extension reads your entire inbox and groups emails by sender — you'll see who's flooding your mail.</div>
+          </div>
+        </div>
+
+        <div class="help-block">
+          <div class="help-num">2</div>
+          <div class="help-body">
+            <div class="help-title">Find the worst offenders</div>
+            <div class="help-text">Senders are sorted by email count (highest first). Use the search bar to find a specific sender, or filter by <strong>Newsletters</strong> / <strong>Social</strong> / <strong>Promotions</strong>.</div>
+          </div>
+        </div>
+
+        <div class="help-block">
+          <div class="help-num">3</div>
+          <div class="help-body">
+            <div class="help-title">Delete or unsubscribe</div>
+            <div class="help-text">On any sender row, tap the <strong>trash icon</strong> to move all their emails to Trash. Tap the <strong>mail icon</strong> to unsubscribe from newsletters.</div>
+          </div>
+        </div>
+
+        <div class="help-block">
+          <div class="help-num">4</div>
+          <div class="help-body">
+            <div class="help-title">Empty Trash to reclaim space</div>
+            <div class="help-text">Trashed emails still count against your Gmail storage for 30 days. To free up space immediately, go to <strong>Settings → Empty Gmail Trash</strong>.</div>
+          </div>
+        </div>
+
+        <div class="help-divider"></div>
+
+        <h3 class="help-section-title">Safety</h3>
+        <ul class="help-list">
+          <li><strong>Trash by default.</strong> Emails are moved to Gmail Trash where they're recoverable for 30 days.</li>
+          <li><strong>Confirm before deleting.</strong> Turn off in Settings if you want one-click deletes.</li>
+          <li><strong>Cancel anytime.</strong> Bulk deletes show a STOP button mid-operation.</li>
+        </ul>
+
+        <h3 class="help-section-title">Free vs Pro</h3>
+        <ul class="help-list">
+          <li><strong>Free:</strong> Up to 50 deletes and 5 unsubscribes per day.</li>
+          <li><strong>Pro:</strong> Unlimited deletes, bulk select, Delete Old, Empty Trash, schedule weekly auto-clean.</li>
+          <li>Have a promo code? Enter it in Settings under <strong>Promo code</strong>.</li>
+        </ul>
+
+        <h3 class="help-section-title">Tips</h3>
+        <ul class="help-list">
+          <li>Sort by <strong>Latest</strong> to find dormant senders you can purge.</li>
+          <li>Newsletters show a mail icon when they have a working unsubscribe link.</li>
+          <li>Use <strong>Clear cached scan results</strong> if data looks stale.</li>
+        </ul>
+
+        <h3 class="help-section-title">Troubleshooting</h3>
+        <ul class="help-list">
+          <li><strong>"Permission denied":</strong> Sign out and sign in again to re-grant scopes.</li>
+          <li><strong>Logos not loading:</strong> Brave Shields may be blocking. Lower shields or whitelist <code>clearbit.com</code> and <code>google.com</code>.</li>
+          <li><strong>Scan finds 0 senders:</strong> Click <strong>Clear cached scan results</strong> in Settings, then Scan again.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Toast -->
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- Confirm modal -->
+    <div id="modal-confirm" class="modal" hidden>
+      <div class="modal-box">
+        <h3 id="modal-title">Confirm</h3>
+        <p id="modal-body"></p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="modal-cancel">Cancel</button>
+          <button class="btn btn-danger" id="modal-ok">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
