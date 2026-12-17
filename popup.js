@@ -14,7 +14,6 @@ import {
   updateSettings,
   getDailyDeleteCount,
   checkProStatus,
-  activatePro,
   getWhitelist,
   addToWhitelist,
   removeFromWhitelist,
@@ -1473,42 +1472,13 @@ document.getElementById('btn-clear-cache').addEventListener('click', async () =>
 
 document.getElementById('btn-signout').addEventListener('click', () => doSignOut());
 
-document.getElementById('btn-apply-code').addEventListener('click', async () => {
-  const code = document.getElementById('secret-code').value.trim();
-  if (code === 'BINAY100') {
-    await activatePro();
-    state.is_pro = true;
-    toast('Pro activated! 🎉', 'success');
-    await refreshUpgradeBanner();
-  } else {
-    toast('Invalid code', 'error');
-  }
-});
-
 // ---- Pro plan toggle ----
 document.querySelectorAll('.plan-tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.plan-tab').forEach((t) => t.classList.remove('active'));
     tab.classList.add('active');
     state.selected_plan = tab.dataset.plan;
-    updateCtaLabel();
   });
 });
-function updateCtaLabel() {
-  const label = document.getElementById('cta-label');
-  if (!label) return;
-  label.textContent = state.selected_plan === 'yearly'
-    ? 'Get Pro · $29.99/year'
-    : 'Get Pro · $4.99/month';
-}
-
-document.getElementById('btn-upgrade-pay').addEventListener('click', () => {
-  // Replace with your real Stripe/Gumroad URLs after setup
-  const url = state.selected_plan === 'yearly'
-    ? 'https://example.com/upgrade?plan=yearly&ref=gbc'
-    : 'https://example.com/upgrade?plan=monthly&ref=gbc';
-  chrome.tabs.create({ url });
-});
-
 // ---- Start ----
 init();

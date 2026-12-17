@@ -107,13 +107,6 @@ export async function checkProStatus() {
   return true;
 }
 
-export async function activatePro(durationMs = 1000 * 60 * 60 * 24 * 30) {
-  await chrome.storage.local.set({
-    is_pro: true,
-    pro_expiry: Date.now() + durationMs
-  });
-}
-
 export const FREE_LIMITS = {
   DELETES_PER_DAY: 50,
   UNSUBS_PER_DAY: 5

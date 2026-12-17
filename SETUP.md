@@ -45,15 +45,9 @@ This guide walks through getting the extension running locally, then publishing 
 5. Click **Create**. Copy the generated **Client ID** (looks like
    `1234567890-xxxxx.apps.googleusercontent.com`).
 
-## 5. Put the Client ID in `manifest.json`
+## 5. Put the Client ID in `oauth.js`
 
-Open `manifest.json` and replace:
-
-```json
-"client_id": "YOUR_CLIENT_ID_HERE.apps.googleusercontent.com"
-```
-
-with the Client ID you just copied.
+Open `oauth.js` and set `CLIENT_ID` at the top of the file to the Client ID you just copied.
 
 ## 6. Load Unpacked in Chrome
 
@@ -79,10 +73,13 @@ with the Client ID you just copied.
    nothing is destroyed permanently until you empty Trash in Gmail).
 6. Verify in https://mail.google.com that the emails moved to Trash as expected.
 
-### Activating Pro for testing
+### Testing the Pro features
 
-Open **Settings** in the popup and enter the code `BINAY100`. Pro features
-(Delete Old, bulk select, bulk unsubscribe) unlock for 30 days.
+Open the popup, right-click it, choose **Inspect**, and run this in the console:
+
+```js
+chrome.storage.local.set({ is_pro: true, pro_expiry: null })
+```
 
 ---
 
@@ -91,7 +88,7 @@ Open **Settings** in the popup and enter the code `BINAY100`. Pro features
 1. Pay the one-time **$5 developer registration** at
    https://chrome.google.com/webstore/devconsole.
 2. Zip ONLY the files needed at runtime. Never include `SETUP.md` or `PRIVACY.md`
-   in the upload — they leak business details and (in SETUP) the dev promo code:
+   in the upload:
 
    ```powershell
    Compress-Archive -Path `
@@ -121,49 +118,7 @@ Open **Settings** in the popup and enter the code `BINAY100`. Pro features
 
 ---
 
-## 9. Monetization Setup
-
-### Option A — Stripe (best for global, more setup)
-
-1. Sign up at https://stripe.com.
-2. **Products** → **Add product** → name `Gmail Bulk Cleaner Pro`.
-3. Add two prices: `$4.99 USD recurring monthly` and `$29.99 USD recurring yearly`.
-4. Save and copy the **Payment Link** for each (Stripe → Payment Links → New).
-5. Replace `https://example.com/upgrade?ref=gbc` in `popup.js`
-   (`btn-upgrade-pay` handler) with your Stripe Payment Link.
-
-### Option B — Gumroad (simpler, works from Nepal)
-
-1. Sign up at https://gumroad.com.
-2. Create a new product called `Gmail Bulk Cleaner Pro` — set price to `$4.99/mo`
-   (Gumroad calls this a Membership) or a one-time `$29.99` lifetime fee.
-3. Copy the product URL (looks like `https://yourname.gumroad.com/l/gbcpro`).
-4. Replace `https://example.com/upgrade?ref=gbc` in `popup.js` with this URL.
-5. Gumroad payouts work via PayPal, which supports Nepal.
-
-### Verifying payment & unlocking Pro
-
-The simplest secure approach is a **license-key webhook**:
-
-1. In Stripe/Gumroad, set up a webhook on `payment_succeeded` /
-   `subscription.created` that posts to a tiny backend you host (Cloudflare
-   Workers, Vercel, or a Google Apps Script will do).
-2. The backend generates a unique license key per customer and emails it via
-   the receipt template.
-3. Add a **license key** input in the Settings screen (alongside the existing
-   promo code field). When the user enters a valid key, call your backend's
-   `/verify` endpoint and on success run `activatePro()` in `storage.js`.
-
-For a v1.0 launch you can also just manually email keys for the first batch
-of customers — the `BINAY100` code path already shows the pattern.
-
-> **Never trust the client.** A determined user can edit `chrome.storage.local`
-> to set `is_pro: true`. That's acceptable for a small indie extension; if you
-> grow, validate the license server-side on every Pro action.
-
----
-
-## 10. Quotas & Performance Notes
+## 9. Quotas & Performance Notes
 
 - Gmail per-user quota: **250 quota units / second / user**. A `batchDelete` call
   costs 50 units per message ID — keep large deletes paced.

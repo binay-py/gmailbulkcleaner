@@ -23,7 +23,7 @@ know what's happening to it.
 ## Who runs this Extension
 
 This Extension is published by **[Your Name / Company]**.
-Contact: **[your-email@example.com]**
+Contact: [open an issue](https://github.com/binay-py/gmailbulkcleaner/issues)
 
 ---
 
@@ -160,4 +160,4 @@ Specifically:
 
 ## Contact
 
-Questions? Email **[your-email@example.com]**.
+Questions? [Open an issue](https://github.com/binay-py/gmailbulkcleaner/issues).

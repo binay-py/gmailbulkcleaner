@@ -3,7 +3,7 @@
   "name": "Gmail Bulk Cleaner",
   "version": "1.0.0",
   "description": "Clean your Gmail inbox. Bulk delete, unsubscribe, and organize emails by sender in one click.",
-  "homepage_url": "https://example.com/gmail-bulk-cleaner",
+  "homepage_url": "https://github.com/binay-py/gmailbulkcleaner",
   "permissions": [
     "identity",
     "storage",
